@@ -1,0 +1,502 @@
+{
+  "LEIA": "Como a vista Sala do site anda e como desenha a luz da projeção (src/salaEm3D.ts). Andar: `campo` é a abertura vertical ao abrir, em graus, entre `campo_minimo` e `campo_maximo`; `passo_do_campo`, quantos graus cada toque em − ou + muda; `campo_por_pinca`, graus por unidade de rolagem da pinça; `velocidade`, metros por segundo, e `rapido`, quantas vezes mais com o Shift; `inercia`, os segundos que o passo leva para chegar à velocidade e para parar; `margem`, a menor distância entre o olho e uma parede, em metros; `sensibilidade`, radianos por pixel arrastado; `giro`, graus por segundo que a vista gira com Q e E; `pulo`, metros acima do olho (Enter pula), e `gravidade`, metros por segundo ao quadrado; `agachar`, com o C apertado: `descida`, quantos metros o olho desce, e `segundos`, quanto leva. `balanco`: o sobe e desce da cabeça ao andar, `altura` em metros e `comprimento_do_passo` em metros andados por passo. `linhas_de_partida`: se as arestas e a porta desenhadas em branco começam ligadas na vista Sala (a tecla G as liga e desliga). `alavanca_de_toque`: na tela de toque, o dedo que encosta na faixa da esquerda da vista, de largura `parte_da_tela` (de 0 a 1 da largura dela), anda como uma alavanca, e chega à `velocidade` quando se afasta `pixels_ate_a_velocidade_cheia` pixels de onde encostou; o dedo que encosta no resto gira o olhar. `rv`: a vista nos óculos de realidade virtual, pelo botão Entrar em RV, que só aparece quando o navegador abre a realidade virtual. Quem entra fica no centro da sala, olhando para onde olhava; anda com o corpo, no espaço de verdade, e com a alavanca do controle esquerdo, na `velocidade` e com a `margem` do teclado; a alavanca do direito gira a vista, no `giro` das teclas Q e E. `zona_morta`, de 0 a 1, é quanto a alavanca pode sair do meio sem andar nem girar. Com `olho_na_altura_da_sala`, a sala sobe ou desce para o olho ficar na altura do olho da sala (o `olho` do catálogo), seja qual for a altura de quem usa; sem ele, o chão da sala fica no chão de verdade (nos óculos que não sabem onde fica o chão, a sala sempre se acerta pelo olho). `escala_da_imagem` é a fração da resolução dos óculos em que a vista é desenhada (menos é mais leve e menos nítido), e `foveacao`, de 0 a 1, quanto os óculos desenham com menos detalhe a borda da vista, que o olho mal vê. `botoes` diz que botão de que controle chama cada ação no RV, as mesmas das teclas: `tocar_ou_pausar`, `luzes_do_teto`, `luiz`, `centro` (volta ao centro da sala) e `pular`. Cada uma tem a `mao` (`esquerda` ou `direita`) e o `botao`, no mapeamento xr-standard dos controles: 0 é o gatilho do indicador, 1 o do dedo médio, 3 o aperto da alavanca, 4 o botão de baixo (A na direita, X na esquerda) e 5 o de cima (B na direita, Y na esquerda). Com as mãos sem controle, os braços do corpo de quem vê vão até o pulso; com os controles, até eles. `sair` tira dos óculos de volta à página: segurar o `botao` do controle da `mao` (5 na direita é o B) por `segundos`. No feixe `peca`, `borda` é a largura, em fração da distância à lente (cerca de radianos), em que o feixe some aos poucos para a borda do cone, e `perto_da_lente`, em metros, a distância da lente até onde ele cresce de nada à força cheia. `quadros_por_segundo` é quantos quadros por segundo a vista pede aos óculos ao entrar (o Quest 2 desenha a 72, 80, 90 ou 120); se os óculos não oferecem esse valor, ficam no deles, e o console do navegador diz quais oferecem. `feixe` é o feixe dos projetores no RV, pelo `modo`: `nenhum`; `passo`, o mesmo da vista fora do RV, numa imagem à parte, na `resolucao` dada (na conta de `luz.feixe.resolucao`), e o mais pesado; ou `peca`, o cone de cada projetor desenhado junto com a sala, sem imagem à parte. Na `peca`, cada ponto do cone mostra a cor da imagem do projetor que passa por ali (a fita no lugar da tela aonde chega a reta que sai da lente), mais forte perto da lente, com a mesma `nevoa`, `angulo` e `aumento_maximo` de `luz.feixe`; a luz é somada em `amostras` pontos ao longo da reta do olho dentro do cone, `forca` multiplica a de `luz.feixe.forca`, e, com `sombra`, quem vê e o Luiz apagam o feixe atrás deles, vistos da lente. `brilho` é o brilho em volta das partes claras, pelo `modo`: `nenhum`; `passo`, o da vista fora do RV, na `resolucao` dada (na conta de `luz.brilho.resolucao`), e pesado; ou `halo`, um halo pronto em volta da lente de cada projetor, na cor da imagem dele, sem imagem à parte: `tamanho` é o raio do halo, em graus da vista; ele acende com o clarão de olhar para a lente de dentro do feixe (a conta de `luz.ofuscamento`, vezes `forca`) e, fora dele, fica na fração `fundo` (de 0 a 1) da cor da imagem, mais forte de frente para o projetor e nada atrás dele. `ofuscamento` diz se o clarão de olhar para a lente sai também como no computador, num passo sobre a vista inteira. Sem nenhum passo ligado no RV (o feixe e o brilho fora de `passo` e sem `ofuscamento`), a vista sai direto nos óculos, sem a imagem intermediária, o que é bem mais leve. `oculos_no_celular`: a vista para os óculos de papelão, pelo botão Óculos no celular. A tela deitada se divide em duas imagens, uma para cada olho, com os olhos a `distancia_entre_os_olhos` metros um do outro; `campo` é a abertura vertical de cada olho, em graus, que deve ficar perto da abertura das lentes dos óculos. `distorcao` desfaz a curva das lentes: cada ponto da imagem de um olho mostra o ponto da vista que fica a (1 + `k1` r² + `k2` r⁴) vezes a distância r dele até o meio da imagem desse olho, com r contado em meias alturas da imagem (0 e 0 desligam a correção). A distância, o campo e a distorção de agora são provisórios, a acertar com os óculos usados. `controle`: o controle de videogame (Xbox, PlayStation, Switch Pro e outros que o navegador lê no mapeamento padrão), no computador, no celular e no RV. A alavanca esquerda anda, como W A S D, e a direita olha, como o arrastar e Q e E (no RV, quem olha é a cabeça). `zona_morta`, de 0 a 1, é quanto a alavanca pode sair do meio sem efeito; `curva` é o expoente da resposta da alavanca (1 é direto; mais que 1 deixa o começo do curso mais fino, para mirar devagar); `olhar_graus_por_segundo`, quantos graus por segundo a vista gira com a alavanca direita no fim do curso, e `inverter_vertical`, se empurrar a alavanca direita para a frente olha para baixo. `zoom`: os gatilhos `afastar` e `aproximar` (pelo número do botão) mudam a abertura em até `graus_por_segundo`. `botoes`: o número, no mapeamento padrão, do botão de cada ação, que faz o mesmo que a tecla: `pular` (Enter), `agachar` (C, enquanto apertado), `correr` (Shift, enquanto apertado), `luiz` (B), `luzes_do_teto` (U), `tocar_ou_pausar` (Espaço, no vídeo), `centro` (o botão Centro) e `tela_cheia` (o botão Tela cheia); um botão não faz duas ações. `nomes_dos_botoes`: o nome de cada botão, na ordem dos números (0 a 16), e `nomes_das_alavancas`, o da `esquerda` e o da `direita`, que a legenda do rodapé mostra quando um controle está ligado. `luz`: a luz da projeção na sala. `nivel_do_preto` é a fração da luz branca que o projetor solta quando a imagem é preta (o preto projetado não é preto puro); `acima_das_telas`: a faixa entre o alto das telas e o forro, com `altura` em metros (provisória, a medir), que não recebe projeção e, como o forro e o vão dos projetores do piso, é pintada de escuro: `cor` é a cor da tinta e `refletancia`, de 0 a 1, quanto ela devolve da luz que chega (a mesma conta dos `equipamentos`); a faixa é acesa pela cor média das telas, e o forro, pela luz que chega a cada ponto dele das paredes e do piso (cada ponto recebe mais da parede perto dele e menos das longe), as duas vezes a cor e a refletância; `pontos_do_teto_por_metro`, quantos pontos por metro tem a grade em que a luz do forro é calculada, e `pedacos_por_parede`, em quantos pedaços cada parede é dividida, da esquerda para a direita, cada um com a sua luz (assim a parte clara de uma parede clareia só o teto perto dela); `cor_no_teto`, quanto da cor dessa luz fica no forro (de 0 a 1; o resto vira cinza do mesmo brilho, porque a luz fraca e misturada que volta ao teto parece menos colorida que as telas); `porta`, a força com que as frestas da porta escurecem a projeção (de 0 a 1); `cores_por_segundo`, quantas vezes por segundo, no vídeo, a luz média das telas é medida de novo, e `tempo_da_luz`, em quantos segundos a luz do teto, das peças e entre as telas passa de uma medida à seguinte; `brilho`, o brilho em volta das partes claras: `forca`, `raio` (de 0 a 1), `limiar` (a partir de que claridade, de 0 a 1) e `resolucao`, a fração da resolução da vista em que ele é calculado (menos é mais leve e mais borrado). Também dentro de `luz`: `entre_telas`, a luz que uma tela joga nas outras. A das paredes vem de cada pedaço delas (os mesmos do teto), pela distância e pelo ângulo, e quem está no caminho a bloqueia, o que faz a sombra larga e suave do lado oposto a uma parede clara; `das_paredes` é a fração dela que a tela devolve. A do piso nas paredes é a fração `reflexo` da luz média dele, que cai a um terço a `alcance` metros do piso. `feixe`: o cone de luz de cada projetor no ar, da lente até o retângulo da tela que ele acende, na cor média da imagem dele ali. `nevoa` é quanto o ar espalha a luz, por metro, e `forca` multiplica o resultado; `angulo`, de 0 a menos de 1, é o quanto o ar espalha mais para a frente que para os lados (com 0, igual para todo lado; perto de 1, o feixe some visto de lado e só aparece olhando ao longo dele, para a lente); perto da lente a luz é mais forte, com a queda do quadrado da distância, até `aumento_maximo` vezes a luz junto da tela; `amostras` é em quantos pontos a luz é somada ao longo da reta do olho (mais é mais liso e mais pesado); `sombra`, se quem está no caminho corta o feixe; `resolucao`, a fração da resolução da vista em que o feixe é desenhado (menos é mais leve e mais borrado). `ofuscamento`: o clarão de quem está dentro do feixe de um projetor e olha para a lente dele, na cor média da imagem dele, desenhado sobre a lente e espalhado pelo `brilho`. Fora do feixe não há nada, e ele entra aos poucos nos `borda` metros junto da beira do cone; dentro, cresce quanto mais o olhar se alinha com a lente, de nada com ela a `angulo` graus do centro da vista até tudo olhando direto, e quanto mais perto: vale `forca` a `distancia` metros da lente e cresce com o quadrado da proximidade até `aumento_maximo` vezes isso. `tamanho` é o raio do clarão, em graus da vista, e `veu`, de 0 a 1, a fração dele que clareia a vista inteira. A vista fica mais clara e depois se acostuma: `na_adaptacao`, de 0 a 1, é quanto o clarão conta na luz que a `adaptacao` segue. `projetores`: as marcas da projeção. `por_tela` é quantos projetores cobrem cada tela, lado a lado ao longo do lado mais comprido dela, e `pixels`, a resolução de cada um (do Advanced Output do Resolume da sala, em nuvens-blender/resolume/); `queda_nas_bordas` é quanto a imagem de cada projetor escurece do centro para os cantos; `juncao`, a faixa de mistura entre dois projetores da mesma tela, com `largura` em metros e `brilho` a mais; `grade`, as linhas entre os pixels que aparecem de perto, com `forca` e `linha` (a fração do pixel); `diferenca_de_cor`, quanto a cor e o brilho de um projetor podem fugir dos outros (de 0 a 1), misturando-se na junção; `costura`, a linha escura na borda de cada tela, onde ela encontra a vizinha, o teto ou o piso, com `largura` em metros e `forca`; `brilho`, o quanto cada tela clareia, pela conta da sala: a iluminância de uma tela é o fluxo de um projetor dela, em lúmens (`lumens_das_paredes` nos seis das paredes, `lumens_do_piso` nos dois do piso), dividido pela área que ele cobre (a da tela dividida por `por_tela`), e a imagem dela sai na vista multiplicada por essa iluminância dividida pela `referencia`, em lux (com a referência na iluminância da tela mais clara, ela fica como no vídeo e as outras, na proporção da sala; a luz que volta das telas para o forro, as peças, as pessoas, o feixe e os olhos segue a mesma conta). Os lúmens de agora são provisórios, de projetores parecidos, até a medida dos da sala; `foco`, a lente fora de foco e a separação das cores, que crescem do meio da imagem de cada projetor para as bordas (com o quadrado da distância ao meio) e só se notam de perto: `desfoque`, quantos pixels do projetor a imagem se borra nos cantos dela, e `franja`, quantos pixels o vermelho sai para fora e o azul para dentro nos cantos; os dois valem também para a grade de pixels. `sombra`: a sombra de quem está na sala nas telas, feita pelos projetores de cada tela (`equipamentos.projetores`), e cada ponto de uma tela é aceso pelo projetor dela mais perto; o corpo vai do chão até `acima_do_olho` metros acima do olho, estreito nos pés (`raio_nos_pes`, em metros) e mais largo para cima (`raio_no_tronco`); a borda borrada da sombra fica centrada no contorno do corpo, com `suavidade` metros de largura medida no corpo, mais a penumbra de `lente`, a largura da luz que sai do projetor, em metros (some com o corpo perto da tela e cresce com ele perto do projetor); e `forca`, quanto ela escurece. `piso_de_lado`: o piso visto de lado, de longe, fica mais apagado (`brilho`, de 0 a 1) e com menos contraste, puxado para a cor média dele (`contraste`, de 0 a 1); visto de cima, fica como é. `luzes_do_teto`: as luminárias embutidas no forro, acesas quando a sala precisa (no rodapé, o botão Luzes do teto e a tecla U as ligam e desligam, e a escolha fica guardada no navegador; sem escolha guardada, vale `ligadas_de_partida`). Apagadas, a sala fica como sem elas, e cada luminária é só a peça no forro, na `cor_apagada`, acesa pela luz que volta das telas como os `equipamentos`. Acesas, cada uma solta `lumens` lúmens para baixo, na `cor` (só o tom: o brilho vem dos lúmens), mais forte bem embaixo e mais fraca para os lados, com o cosseno do ângulo com a vertical elevado ao `facho` (0 espalha igual para todo lado de baixo, 1 é a luminária comum de forro, mais que isso fecha o facho), e a luz cai com o quadrado da distância. Ela acende as telas, que são brancas e ficam com a imagem lavada, o Luiz e o corpo de quem vê, por cima, e o que sobe das telas acende o forro, a faixa acima delas, as peças e as pessoas, como a luz da projeção. A conta usa a `referencia` dos `projetores.brilho`: uma luminária que leva à tela a iluminância da referência a clareia tanto quanto a projeção mais clara. A face de baixo da luminária acesa aparece na vista com o brilho dela (os lúmens sobre a área da face), até `brilho_maximo_da_peca`, na escala em que a tela branca acesa com a referência vale 1: a conta dá perto de 150, e com isso o brilho em volta das partes claras (`brilho`) tomaria o forro inteiro. `luminarias`: o meio de cada uma, `x` e `y` em metros a partir do centro (x para a parede A, y para a D); nenhuma pode cair num vão do forro. `forma`, `redonda` ou `quadrada`, e `tamanho`, o diâmetro ou o lado da face, em metros, que também alarga a borda da sombra. `sombra`, de 0 a 1, quanto o Luiz e quem vê escurecem o piso e as paredes embaixo das luminárias. `pontos_por_metro`: em quantos pontos por metro a luz das luminárias em cada tela é somada para a luz que volta dela. `exposicao_minima` toma o lugar da de `adaptacao` com as luzes acesas, para a vista se acostumar ao claro. Tudo aqui é provisório, de uma sala parecida, até a medida da sala: seis luminárias redondas de 15 cm, em duas fileiras ao longo do comprimento, fora dos vãos dos projetores do piso, de 900 lúmens e 4000 K cada. `adaptacao`: os olhos se acostumando ao escuro; a exposição vai até a que leva a luz média da sala a `luminancia_alvo`, entre `exposicao_minima` e `exposicao_maxima`, em `segundos_para_o_escuro` quando a sala escurece e em `segundos_para_o_claro` quando clareia. O `brilho` tem `limiar` 0,95 e `forca` 0,15 (Yago, 28/11/2026): com 0,7, o papel branco do Sonho inteiro passava do limiar e ganhava um halo que estourava a vista. A `exposicao_maxima` fica em 1 (Yago, 28/11/2026): a vista nunca clareia além do vídeo, e as partes claras não estouram, como estouravam com 1,8 nas cenas escuras do Sonho. `equipamentos`: o que se vê na sala além das telas, aceso só pela luz que volta delas (a cor média das telas vezes a `refletancia`, vezes a `cor` de cada um). `luz_nas_pessoas`: a luz no Luiz e no corpo de quem vê, também vezes a `refletancia`; cada parede acende o lado da pessoa virado para ela, na cor dela (`das_paredes`), o piso acende de baixo (`do_piso`) e a cor média das telas, de cima (`do_teto`). `imagem_nas_pessoas`: a imagem dos projetores que cai em quem fica no caminho deles, somada à luz de `luz_nas_pessoas`. Cada ponto do corpo recebe a cor da fita no lugar da tela aonde chegaria a reta que sai do projetor e passa por ele; só recebe se estiver entre o projetor e a tela dele, na parte da tela que esse projetor acende (cada ponto da tela é aceso pelo projetor dela mais perto, como na `sombra`), e a face virada de costas para o projetor não recebe nada. Quem está na frente do outro, diante de um projetor, faz sombra nele, com o corpo da `sombra`. `forca` multiplica essa luz (com 1, o corpo recebe, de frente e na distância da tela, a luz que a tela recebe); `queda` é o expoente da distância: a luz cresce como a distância do projetor à tela dividida pela distância do projetor ao corpo, elevada à `queda` (2 é a queda da luz de verdade; 0 deixa a luz igual em qualquer distância), e `aumento_maximo` é o teto desse aumento junto do projetor; `borda`, em metros na tela, a largura em que o feixe some na borda dela. `barra_da_porta` é a barra de abrir, nas medidas da porta do catálogo, com `espessura` e `afastamento` da parede em metros. `moldura_da_porta` é o relevo em volta do vão da porta (dos lados e em cima), com `largura` e `relevo` (quanto ela sai da parede) em metros, e o encosto entre as duas folhas, na largura do catálogo, saindo `relevo_do_encosto` metros; a projeção cai nela como cai na parede, a frente dela devolve a fração `luz_na_frente` da luz (o batente é de outro material, mais escuro que a tela), e os lados, a fração `luz_nos_lados`, porque a luz chega de viés. `boneco`: o Luiz, a pessoa que anda pela sala com a tecla B, para dar a escala, acesa pela luz que volta das telas (vinda de cima, mais fraca de baixo) e pela `luz_propria`, de 0 a 1, para não sumir no escuro (na sala de verdade, a projeção cai sobre quem anda); ela faz sombra no piso como quem olha. `altura` em metros; `cabecas`, quantas alturas da cabeça cabem nela (dá as proporções do corpo); `velocidade` em metros por segundo; `margem`, a distância em metros entre as paredes e os pontos para onde ela vai, sorteados na sala; `atras`, a quantos metros atrás de quem vê ela aparece, de frente para ele, ao apertar B; `espaco`, a menor distância em metros entre ela e quem vê: nenhum dos dois entra no outro; `desvio`, a quantos metros de quem vê, no caminho dela, ela começa a contorná-lo; `giro`, quantos graus por segundo ela vira; `pausa`, o mínimo e o máximo de segundos que ela para ao chegar a cada ponto (sorteados entre os dois); `olhar`, quantos graus, no máximo, ela vira a cabeça para os lados parada e andando, de quantos em quantos segundos, em média, ela olha para outro lugar, e `para_quem_ve`, a chance, de 0 a 1, de o próximo olhar ser para quem está na vista, seguindo-o enquanto ele anda (parada, ela vira o corpo se a cabeça não alcança); `olhos`: os olhos vão antes da cabeça para onde ela vai olhar e pulam de leve de um ponto a outro, até `alcance` graus, a cada `segundos` em média, e ela pisca a cada `piscar_a_cada` segundos em média, numa piscada de `piscada` segundos; `expressoes`, o rosto: a cada `a_cada` segundos, em média, ela sorteia uma expressão pelas `chances` (`sorriso`, `surpresa`, `desconfiado`; o que sobra é o rosto parado), que dura uns `segundos`, e, ao olhar para quem vê, sorri com a chance `sorrir_para_quem_ve`; `gestos`, o que ela às vezes faz numa pausa (no máximo um por pausa): `cocar` a cabeça, olhar o `relogio` e `espreguicar`, cada um com a `chance`, de 0 a 1, de acontecer numa pausa e quantos `segundos` dura; `passo`, o comprimento do passo em metros; `balanco`, quantos graus a coxa balança, `joelho`, quanto o joelho dobra, e `bracos`, quanto os braços balançam, em graus; o corpo sobe e desce sozinho, com o quadril na altura em que o pé de apoio toca o chão; `sombra_de_contato`, a mancha escura sob cada pé que está no chão e sob o corpo: `forca`, de 0 a 1, e `tamanho`, que multiplica o tamanho dela; `cores`: pele, cabelo (também das sobrancelhas), camisa, calça, sapato, olho, pupila e boca. `ligado_de_partida`: se ele já está na sala ao abrir, para quem ainda não ligou nem desligou o Luiz (a tecla B liga e desliga, e a escolha fica guardada no navegador). `surpresas`: o que o Luiz faz de vez em quando, sem aviso na tela, uma surpresa por vez. `imitar`: quem agacha (C) ou pula (Enter) a até `distancia` metros dele e dentro do `campo_de_visao` dele (em graus, de um lado ao outro, em volta de para onde a cabeça dele aponta) o vê parar, olhar e repetir o gesto `atraso` segundos depois: fica agachado `agachado` segundos ou pula (`pulo`, `altura` em metros e `segundos` do chão ao chão); na vez número `vezes_ate_cansar` seguida, ele cruza os braços (com a chance `chance_de_cruzar`) ou balança a cabeça, por `cansado` segundos, e a conta zera; a conta também zera depois de `esquecer` segundos sem repetição. `clique`: um clique nele (o mouse ou o dedo que não andou mais que `arrasto_maximo` pixels entre apertar e soltar, para não confundir com arrastar para olhar) o faz acenar por `acenar` segundos; `cliques_ate_irritar` cliques dentro de `janela` segundos o fazem pôr as mãos na cintura por `cintura` segundos e sair andando para o canto da sala mais longe de quem vê. `filme`: com o vídeo tocando, a cada `segundos_entre_leituras` ele lê o brilho de cada parede (da mesma medida da luz das telas, por isso não menos que 1 / `cores_por_segundo`) e compara com a média recente dela, que acompanha os últimos `media_de_segundos` segundos; quando o brilho passa de `limiar` vezes a média e sobe mais que `minimo` (de 0 a 1, para o escuro com ruído não contar), ele olha para essa parede por `olhar` segundos, com o `rosto` dado, e, com a chance `chance_de_apontar`, vira o corpo e aponta; entre duas olhadas passam pelo menos `intervalo_minimo` segundos. `aplauso`: quando o vídeo acaba, ele se vira para quem vê e aplaude por `segundos` segundos. `cochilo`: com o vídeo parado, ou só imagem, e ninguém mexendo no teclado, no mouse ou na tela por `espera` segundos, ele senta no chão (em `sentar` segundos) e cochila; o primeiro movimento o acorda num susto de `susto` segundos, com um `pulinho`, e ele volta a andar. `poses`: o corpo em cada surpresa, em graus: `braco_esquerdo` e `braco_direito` (para a frente, para fora, a dobra do cotovelo e a torção para dentro), `pernas` (a coxa para a frente e a dobra do joelho, negativa), `tronco` (inclinado para a frente), `cabeca` (para cima), `altura_do_quadril` em metros (null para a altura em que os pés tocam o chão; no sentar, perto do chão), `rosto` (null ou uma das `expressoes`), `entrada`, em quantos segundos ele entra na pose, e `vaivem`, o que balança enquanto ela dura (`onde`: `nenhum`, `braco_direito` para os lados, `maos` juntando e afastando, `cabeca` para os lados, `respiracao` no peito e na cabeça), quantos `graus` e quantas vezes `por_segundo`. `corpo_de_quem_ve`: o corpo de quem está na vista, que se vê ao olhar para baixo, montado como o boneco, na altura do olho da sala e sem a cabeça, andando com ele: as `cores` da roupa `atras_do_olho`, quantos metros o pescoço fica atrás do olho, e `olho_acima_do_pescoco`, quantos metros o olho fica acima dele: a cabeça gira no pescoço, e olhando para baixo o olho vai para a frente e desce. `projetor` e `caixa` dão o `tamanho` de cada um (largura, altura e fundo, em metros) e a `cor`. `projetores` e `caixas` são as listas dos que ficam na sala: `x` e `y` em metros a partir do centro (x para a parede A, y para a D), `z` a altura do alto da peça, a partir do piso, `rumo` em graus, anti-horário a partir da parede A, para onde a frente aponta, e, nos projetores, a `inclinacao` da frente, em graus (0 na horizontal, −90 para baixo), e a `tela` que cada um ilumina. A luz sai do meio da frente da caixa, e é dali que vêm o feixe, a sombra, a imagem no corpo e o ofuscamento. Um projetor com o alto acima do forro fica num vão do forro (`vao_no_forro`), um buraco de `largura` (em x) por `comprimento` (em y) metros, centrado nele, que sobe `profundidade` metros acima do forro, pintado como a faixa acima das telas; o projetor tem de caber nele. As posições de agora são provisórias, a medir na sala: os das paredes A e C são cruzados (os da A ficam do lado da C e apontam para a A, e os da C, do lado da A), os da B e da D ficam do lado da própria parede e apontam para ela, todos com o alto no forro, e os do piso, apontados para baixo, ficam num vão do forro 0,3 m mais alto; o tamanho do vão também é provisório. Cada caixa de som tem um `nome` e diz se aparece na sala (`visivel`). Ficam na faixa escura acima das telas, viradas para dentro da sala: na parede A, a `L`, a `C` (no meio) e a `R`, da esquerda para a direita de quem olha para a A; na parede C, as de surround, a `SL` à esquerda e a `SR` à direita de quem olha para a A (de costas para a C). O `subwoofer` fica escondido no forro, sem peça à vista. As posições e o tamanho das caixas são provisórios, a medir na sala.",
+  "campo": 80,
+  "campo_minimo": 30,
+  "campo_maximo": 120,
+  "passo_do_campo": 10,
+  "campo_por_pinca": 0.15,
+  "velocidade": 1.4,
+  "rapido": 3,
+  "inercia": 0.25,
+  "margem": 0.3,
+  "sensibilidade": 0.003,
+  "giro": 90,
+  "agachar": {
+   "descida": 0.6,
+   "segundos": 0.25
+  },
+  "pulo": 0.6,
+  "gravidade": 9.8,
+  "balanco": {
+    "altura": 0.025,
+    "comprimento_do_passo": 0.75
+  },
+  "linhas_de_partida": false,
+  "alavanca_de_toque": { "parte_da_tela": 0.33, "pixels_ate_a_velocidade_cheia": 60 },
+  "rv": {
+    "escala_da_imagem": 0.8,
+    "quadros_por_segundo": 72,
+    "foveacao": 1,
+    "olho_na_altura_da_sala": true,
+    "zona_morta": 0.15,
+    "brilho": { "modo": "halo", "resolucao": 0.25, "halo": { "tamanho": 6, "forca": 1, "fundo": 0.02 } },
+    "feixe": { "modo": "nenhum", "resolucao": 0.125, "amostras": 4, "forca": 0.1, "sombra": true, "borda": 0.05, "perto_da_lente": 1 },
+    "ofuscamento": false,
+    "botoes": {
+      "tocar_ou_pausar": { "mao": "direita", "botao": 0 },
+      "luzes_do_teto": { "mao": "direita", "botao": 4 },
+      "luiz": { "mao": "esquerda", "botao": 5 },
+      "centro": { "mao": "direita", "botao": 1 },
+      "pular": { "mao": "esquerda", "botao": 4 }
+    },
+    "sair": { "mao": "direita", "botao": 5, "segundos": 1 }
+  },
+  "oculos_no_celular": {
+    "distancia_entre_os_olhos": 0.064,
+    "campo": 90,
+    "distorcao": { "k1": 0.2, "k2": 0.05 }
+  },
+  "controle": {
+    "zona_morta": 0.15,
+    "curva": 1.5,
+    "olhar_graus_por_segundo": 120,
+    "inverter_vertical": false,
+    "zoom": { "afastar": 6, "aproximar": 7, "graus_por_segundo": 40 },
+    "botoes": { "pular": 0, "agachar": 1, "luzes_do_teto": 2, "luiz": 3, "correr": 4, "tela_cheia": 8, "tocar_ou_pausar": 9, "centro": 11 },
+    "nomes_dos_botoes": ["A", "B", "X", "Y", "LB", "RB", "LT", "RT", "View", "Menu", "LS", "RS", "↑", "↓", "←", "→", "Xbox"],
+    "nomes_das_alavancas": { "esquerda": "LS", "direita": "RS" }
+  },
+  "luz": {
+    "nivel_do_preto": 0.004,
+    "acima_das_telas": {
+      "altura": 0.4,
+      "cor": [0.08, 0.08, 0.08],
+      "refletancia": 0.5
+    },
+    "pontos_do_teto_por_metro": 4,
+    "pedacos_por_parede": 8,
+    "cor_no_teto": 0.2,
+    "porta": 0.5,
+    "cores_por_segundo": 2,
+    "tempo_da_luz": 0.5,
+    "brilho": {
+      "forca": 0.15,
+      "raio": 0.6,
+      "limiar": 0.95,
+      "resolucao": 0.5
+    },
+    "entre_telas": {
+      "das_paredes": 0.5,
+      "reflexo": 0.06,
+      "alcance": 0.8
+    },
+    "feixe": {
+      "forca": 0.3,
+      "nevoa": 0.02,
+      "angulo": 0.8,
+      "amostras": 8,
+      "aumento_maximo": 8,
+      "sombra": true,
+      "resolucao": 0.25
+    },
+    "ofuscamento": {
+      "forca": 15,
+      "angulo": 12,
+      "distancia": 3,
+      "aumento_maximo": 4,
+      "borda": 0.15,
+      "tamanho": 2.5,
+      "veu": 0.05,
+      "na_adaptacao": 1
+    },
+    "projetores": {
+      "por_tela": {
+        "A": 2,
+        "B": 1,
+        "C": 2,
+        "D": 1,
+        "piso": 2
+      },
+      "pixels": [
+        1920,
+        1080
+      ],
+      "queda_nas_bordas": 0.12,
+      "juncao": {
+        "largura": 0.4,
+        "brilho": 0.02
+      },
+      "grade": {
+        "forca": 0.3,
+        "linha": 0.15
+      },
+      "diferenca_de_cor": 0.015,
+      "costura": {
+        "largura": 0.006,
+        "forca": 0.15
+      },
+      "foco": {
+        "desfoque": 2,
+        "franja": 1
+      },
+      "brilho": {
+        "lumens_das_paredes": 5000,
+        "lumens_do_piso": 7000,
+        "referencia": 330
+      }
+    },
+    "sombra": {
+      "acima_do_olho": 0.12,
+      "raio_nos_pes": 0.08,
+      "raio_no_tronco": 0.2,
+      "suavidade": 0.4,
+      "lente": 0.3,
+      "forca": 0.45
+    },
+    "piso_de_lado": {
+      "brilho": 0.2,
+      "contraste": 0.25
+    },
+    "luzes_do_teto": {
+      "ligadas_de_partida": false,
+      "luminarias": [
+        { "x": 1.27, "y": 3.4 },
+        { "x": -1.27, "y": 3.4 },
+        { "x": 1.27, "y": 0 },
+        { "x": -1.27, "y": 0 },
+        { "x": 1.27, "y": -3.4 },
+        { "x": -1.27, "y": -3.4 }
+      ],
+      "forma": "redonda",
+      "tamanho": 0.15,
+      "cor": [1.0, 0.64, 0.37],
+      "cor_apagada": [0.6, 0.6, 0.6],
+      "lumens": 900,
+      "facho": 1,
+      "brilho_maximo_da_peca": 6,
+      "sombra": 0.6,
+      "pontos_por_metro": 4,
+      "exposicao_minima": 0.4
+    },
+    "adaptacao": {
+      "luminancia_alvo": 0.08,
+      "exposicao_minima": 0.8,
+      "exposicao_maxima": 1.0,
+      "segundos_para_o_escuro": 3,
+      "segundos_para_o_claro": 0.8
+    },
+    "equipamentos": {
+      "refletancia": 0.5,
+      "luz_nas_pessoas": {
+        "das_paredes": 1,
+        "do_piso": 0.6,
+        "do_teto": 0.3
+      },
+      "imagem_nas_pessoas": {
+        "forca": 1,
+        "queda": 2,
+        "aumento_maximo": 4,
+        "borda": 0.02
+      },
+      "corpo_de_quem_ve": {
+        "atras_do_olho": 0.1,
+        "olho_acima_do_pescoco": 0.12,
+        "cores": {
+          "pele": [0.6, 0.42, 0.3],
+          "cabelo": [0.05, 0.04, 0.03],
+          "camisa": [0.45, 0.42, 0.38],
+          "calca": [0.18, 0.22, 0.3],
+          "sapato": [0.32, 0.3, 0.28],
+          "olho": [0.85, 0.85, 0.82],
+          "pupila": [0.03, 0.02, 0.02],
+          "boca": [0.3, 0.1, 0.1]
+        }
+      },
+      "boneco": {
+        "altura": 1.7,
+        "cabecas": 7.5,
+        "velocidade": 0.7,
+        "margem": 0.9,
+        "atras": 1.5,
+        "espaco": 0.55,
+        "desvio": 1.4,
+        "passo": 0.6,
+        "balanco": 20,
+        "joelho": 45,
+        "bracos": 12,
+        "sombra_de_contato": {
+          "forca": 0.85,
+          "tamanho": 1
+        },
+        "giro": 70,
+        "pausa": {
+          "minima": 1.5,
+          "maxima": 7
+        },
+        "olhar": {
+          "parado": 55,
+          "andando": 20,
+          "segundos": 2.5,
+          "para_quem_ve": 0.1
+        },
+        "olhos": {
+          "alcance": 25,
+          "segundos": 0.9,
+          "piscar_a_cada": 4,
+          "piscada": 0.16
+        },
+        "expressoes": {
+          "a_cada": 10,
+          "segundos": 2.5,
+          "chances": {
+            "sorriso": 0.35,
+            "surpresa": 0.1,
+            "desconfiado": 0.15
+          },
+          "sorrir_para_quem_ve": 0.5
+        },
+        "gestos": {
+          "cocar": {
+            "chance": 0.08,
+            "segundos": 2.5
+          },
+          "relogio": {
+            "chance": 0.05,
+            "segundos": 2
+          },
+          "espreguicar": {
+            "chance": 0.03,
+            "segundos": 3
+          }
+        },
+        "cores": {
+          "pele": [0.55, 0.36, 0.26],
+          "cabelo": [0.06, 0.04, 0.03],
+          "camisa": [0.2, 0.32, 0.5],
+          "calca": [0.12, 0.13, 0.17],
+          "sapato": [0.05, 0.05, 0.05],
+          "olho": [0.85, 0.85, 0.82],
+          "pupila": [0.03, 0.02, 0.02],
+          "boca": [0.3, 0.1, 0.1]
+        },
+        "luz_propria": 0.06,
+        "ligado_de_partida": false,
+        "surpresas": {
+          "imitar": {
+            "distancia": 3,
+            "campo_de_visao": 140,
+            "atraso": 0.5,
+            "agachado": 1.2,
+            "pulo": { "altura": 0.3, "segundos": 0.55 },
+            "vezes_ate_cansar": 4,
+            "esquecer": 6,
+            "chance_de_cruzar": 0.5,
+            "cansado": 3
+          },
+          "clique": {
+            "arrasto_maximo": 6,
+            "acenar": 2,
+            "janela": 3,
+            "cliques_ate_irritar": 4,
+            "cintura": 2
+          },
+          "filme": {
+            "segundos_entre_leituras": 1,
+            "media_de_segundos": 8,
+            "limiar": 1.8,
+            "minimo": 0.04,
+            "olhar": 2.5,
+            "chance_de_apontar": 0.4,
+            "intervalo_minimo": 6,
+            "rosto": "surpresa"
+          },
+          "aplauso": {
+            "segundos": 3
+          },
+          "cochilo": {
+            "espera": 45,
+            "sentar": 1.5,
+            "pulinho": { "altura": 0.2, "segundos": 0.4 },
+            "susto": 1.2
+          },
+          "poses": {
+            "agachar": {
+              "entrada": 0.25,
+              "braco_esquerdo": [35, 10, 40, 0],
+              "braco_direito": [35, 10, 40, 0],
+              "pernas": [70, -120],
+              "tronco": 30,
+              "cabeca": 10,
+              "altura_do_quadril": null,
+              "rosto": null,
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "pular": {
+              "entrada": 0.12,
+              "braco_esquerdo": [-25, 25, 30, 0],
+              "braco_direito": [-25, 25, 30, 0],
+              "pernas": [30, -60],
+              "tronco": 5,
+              "cabeca": 10,
+              "altura_do_quadril": null,
+              "rosto": "sorriso",
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "acenar": {
+              "entrada": 0.3,
+              "braco_esquerdo": [0, 5, 12, 0],
+              "braco_direito": [10, 140, 40, 0],
+              "pernas": [0, 0],
+              "tronco": 0,
+              "cabeca": 5,
+              "altura_do_quadril": null,
+              "rosto": "sorriso",
+              "vaivem": { "onde": "braco_direito", "graus": 20, "por_segundo": 2.5 }
+            },
+            "cintura": {
+              "entrada": 0.3,
+              "braco_esquerdo": [-10, 40, 110, 90],
+              "braco_direito": [-10, 40, 110, 90],
+              "pernas": [0, 0],
+              "tronco": -5,
+              "cabeca": 5,
+              "altura_do_quadril": null,
+              "rosto": "desconfiado",
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "bracos_cruzados": {
+              "entrada": 0.35,
+              "braco_esquerdo": [20, 20, 100, 55],
+              "braco_direito": [26, 20, 95, 55],
+              "pernas": [0, 0],
+              "tronco": -5,
+              "cabeca": 0,
+              "altura_do_quadril": null,
+              "rosto": "desconfiado",
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "balancar_cabeca": {
+              "entrada": 0.3,
+              "braco_esquerdo": [0, 5, 12, 0],
+              "braco_direito": [0, 5, 12, 0],
+              "pernas": [0, 0],
+              "tronco": 0,
+              "cabeca": -5,
+              "altura_do_quadril": null,
+              "rosto": "desconfiado",
+              "vaivem": { "onde": "cabeca", "graus": 20, "por_segundo": 2.5 }
+            },
+            "apontar": {
+              "entrada": 0.3,
+              "braco_esquerdo": [0, 5, 12, 0],
+              "braco_direito": [90, 0, 5, 0],
+              "pernas": [0, 0],
+              "tronco": 5,
+              "cabeca": 5,
+              "altura_do_quadril": null,
+              "rosto": "surpresa",
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "aplaudir": {
+              "entrada": 0.3,
+              "braco_esquerdo": [55, 15, 55, 35],
+              "braco_direito": [55, 15, 55, 35],
+              "pernas": [0, 0],
+              "tronco": 0,
+              "cabeca": 5,
+              "altura_do_quadril": null,
+              "rosto": "sorriso",
+              "vaivem": { "onde": "maos", "graus": 15, "por_segundo": 3 }
+            },
+            "sentar": {
+              "entrada": 1,
+              "braco_esquerdo": [-30, 15, 10, 0],
+              "braco_direito": [-30, 15, 10, 0],
+              "pernas": [100, -15],
+              "tronco": -10,
+              "cabeca": 0,
+              "altura_do_quadril": 0.08,
+              "rosto": null,
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            },
+            "cochilar": {
+              "entrada": 2,
+              "braco_esquerdo": [10, 5, 40, 30],
+              "braco_direito": [10, 5, 40, 30],
+              "pernas": [100, -15],
+              "tronco": 15,
+              "cabeca": -35,
+              "altura_do_quadril": 0.08,
+              "rosto": null,
+              "vaivem": { "onde": "respiracao", "graus": 3, "por_segundo": 0.2 }
+            },
+            "susto": {
+              "entrada": 0.1,
+              "braco_esquerdo": [30, 50, 60, 0],
+              "braco_direito": [30, 50, 60, 0],
+              "pernas": [20, -40],
+              "tronco": -10,
+              "cabeca": 10,
+              "altura_do_quadril": null,
+              "rosto": "surpresa",
+              "vaivem": { "onde": "nenhum", "graus": 0, "por_segundo": 0 }
+            }
+          }
+        }
+      },
+      "barra_da_porta": {
+        "espessura": 0.03,
+        "afastamento": 0.07,
+        "cor": [
+          0.75,
+          0.75,
+          0.75
+        ]
+      },
+      "moldura_da_porta": {
+        "largura": 0.08,
+        "relevo": 0.03,
+        "relevo_do_encosto": 0.015,
+        "luz_na_frente": 0.8,
+        "luz_nos_lados": 0.35
+      },
+      "vao_no_forro": {
+        "largura": 0.7,
+        "comprimento": 0.7,
+        "profundidade": 0.35
+      },
+      "projetor": {
+        "tamanho": [
+          0.5,
+          0.18,
+          0.45
+        ],
+        "cor": [
+          0.15,
+          0.15,
+          0.15
+        ]
+      },
+      "caixa": {
+        "tamanho": [
+          0.3,
+          0.35,
+          0.2
+        ],
+        "cor": [
+          0.12,
+          0.12,
+          0.12
+        ]
+      },
+      "projetores": [
+        { "tela": "A", "x": -2.2, "y": 2.55, "z": 3.4, "rumo": 0, "inclinacao": 0 },
+        { "tela": "A", "x": -2.2, "y": -2.55, "z": 3.4, "rumo": 0, "inclinacao": 0 },
+        { "tela": "C", "x": 2.2, "y": 2.55, "z": 3.4, "rumo": 180, "inclinacao": 0 },
+        { "tela": "C", "x": 2.2, "y": -2.55, "z": 3.4, "rumo": 180, "inclinacao": 0 },
+        { "tela": "B", "x": 0, "y": -1.2, "z": 3.4, "rumo": 270, "inclinacao": 0 },
+        { "tela": "D", "x": 0, "y": 1.2, "z": 3.4, "rumo": 90, "inclinacao": 0 },
+        { "tela": "piso", "x": 0, "y": 2.55, "z": 3.7, "rumo": 0, "inclinacao": -90 },
+        { "tela": "piso", "x": 0, "y": -2.55, "z": 3.7, "rumo": 0, "inclinacao": -90 }
+      ],
+      "caixas": [
+        { "nome": "L", "x": 2.43, "y": 3.4, "z": 3.38, "rumo": 180, "visivel": true },
+        { "nome": "C", "x": 2.43, "y": 0, "z": 3.38, "rumo": 180, "visivel": true },
+        { "nome": "R", "x": 2.43, "y": -3.4, "z": 3.38, "rumo": 180, "visivel": true },
+        { "nome": "SL", "x": -2.43, "y": 3.4, "z": 3.38, "rumo": 0, "visivel": true },
+        { "nome": "SR", "x": -2.43, "y": -3.4, "z": 3.38, "rumo": 0, "visivel": true },
+        { "nome": "subwoofer", "x": 0, "y": 0, "z": 3.75, "rumo": 0, "visivel": false }
+      ]
+    }
+  }
+}
