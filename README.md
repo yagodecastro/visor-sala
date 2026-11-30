@@ -14,6 +14,7 @@ Visualizador 3D da sala imersiva do ITA Ceará (Vue 3 + Three.js + `hls.js`), co
 
 - `prefixoDoNavegador`: prefixo das chaves no `localStorage` (`nuvens-ita`, `sala-imersiva`, etc.).
 - `luizDePartida`: define se o Luiz começa ligado quando não há escolha salva.
+- `modoLeveDePartida`: define se o Modo leve começa ligado quando não há escolha salva.
 - `equirretangular`: projeta vídeo 360° equirretangular quando não há fita recortada.
 - `rumoInicial`: direção inicial ao voltar ao centro.
 

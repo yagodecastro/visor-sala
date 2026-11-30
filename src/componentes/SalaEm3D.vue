@@ -117,6 +117,7 @@ const props = defineProps<{
   equirretangular?: boolean
   rumoInicial?: number
   luizDePartida?: boolean
+  modoLeveDePartida?: boolean
   prefixoDoNavegador?: string
   inicio?: number
   fluxo?: MediaStream
@@ -1307,7 +1308,8 @@ const comLuzesDoTeto = ref<boolean>(escolhaDasLuzesDoTeto === null ? LUZES_DO_TE
 uniformes.luzesDoTeto.value = comLuzesDoTeto.value ? 1 : 0
 
 const CHAVE_DO_MODO_LEVE = `${prefixo}:modo-leve`
-const modoLeve = ref<boolean>(localStorage.getItem(CHAVE_DO_MODO_LEVE) === '1')
+const escolhaDoModoLeve = localStorage.getItem(CHAVE_DO_MODO_LEVE)
+const modoLeve = ref<boolean>(escolhaDoModoLeve === null ? (props.modoLeveDePartida ?? false) : escolhaDoModoLeve === '1')
 uniformes.emModoLeve.value = modoLeve.value ? 1 : 0
 
 function alternarModoLeve(): void {
