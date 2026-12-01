@@ -2219,6 +2219,13 @@ function irAoSegundo(evento: Event): void {
   filme.value.currentTime = Number(evento.target.value)
 }
 
+function saltarSegundos(delta: number): void {
+  const aberto = filme.value
+  if (aberto === null) return
+  const limite = Number.isFinite(aberto.duration) ? aberto.duration : duracao.value
+  aberto.currentTime = THREE.MathUtils.clamp(aberto.currentTime + delta, 0, Math.max(0, limite))
+}
+
 function emSegundos(valor: number): string {
   return `${valor.toFixed(1).replace('.', ',')}s`
 }
@@ -3301,6 +3308,8 @@ onBeforeUnmount(() => {
     <p v-if="!andando && !comMouse && !comControle && dicaDoToque" class="dica do-toque">{{ dica }}</p>
     <div v-if="video && !fluxo" class="controles-do-video">
       <button type="button" :aria-label="tocando ? 'Pausar' : 'Tocar'" data-dica="Tocar ou pausar (Espaço)" @click="tocarOuPausar">{{ tocando ? '❚❚' : '▶' }}</button>
+      <button type="button" aria-label="Voltar 10 segundos" data-dica="Voltar 10 segundos" @click="saltarSegundos(-10)">-10s</button>
+      <button type="button" aria-label="Avançar 10 segundos" data-dica="Avançar 10 segundos" @click="saltarSegundos(10)">+10s</button>
       <button type="button" :aria-label="semSom ? 'Ligar o som' : 'Desligar o som'" :aria-pressed="semSom" data-dica="Ligar ou desligar o som (M)" @click="semSom = !semSom">{{ semSom ? '🔇' : '🔊' }}</button>
       <input v-if="volumeMuda" v-model.number="volume" class="volume" type="range" min="0" max="1" step="any" aria-label="Volume do vídeo" data-dica="Volume do vídeo">
       <input type="range" min="0" :max="duracao || 0" step="0.1" :value="segundo" aria-label="Tempo do vídeo" @input="irAoSegundo">
