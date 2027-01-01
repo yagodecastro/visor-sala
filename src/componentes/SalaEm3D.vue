@@ -90,6 +90,8 @@ import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { CHAVE_DO_RODAPE, LUGAR_DOS_BOTOES } from '../rodape'
 import * as THREE from 'three'
 import { useFonteDoVideo } from '../composables/useFonteDoVideo'
+import { useVideoControls } from '../composables/useVideoControls'
+import VideoControls from './VideoControls.vue'
 import { FullScreenQuad, Pass } from 'three/examples/jsm/postprocessing/Pass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import type { NomeDaParede, Sala } from '../tipos'
@@ -102,10 +104,8 @@ import { alturaDoPulo, anguloAte, cantoMaisLonge, meioDaParede, procurarClarao, 
 import { segmentosDaPorta, segmentosDasArestas, type Ponto } from '../vista360'
 
 /* `ordem` é a ordem das paredes na fita (`ordemDaFita`), e `piso`, onde o piso fica nela. */
-/* Com `fluxo`, o vídeo vem montado ao vivo (a fita do Testador, de um arquivo por tela) e não de `fita`: toca sozinho,
-   sem os controles de tempo, que ficam com quem o monta. Com `teclasNoRodape`, a legenda das teclas vai para o rodapé do
-   site, fora da tela cheia, em vez de ficar sobre a vista, com o botão do Luiz. O vídeo ao vivo nunca para sozinho: quem o
-   monta diz com `fluxoParado` quando os vídeos de origem estão pausados. */
+/* With `fluxo`, the strip is drawn live by the page (the Testador) from the videos in `streamSources`, and the video
+   controls act on them. Without it, the video is the file in `fita`. `autoplay` and `loop` apply to that file. */
 const props = defineProps<{
   fita: string
   sala: Sala
@@ -121,10 +121,11 @@ const props = defineProps<{
   prefixoDoNavegador?: string
   inicio?: number
   fluxo?: MediaStream
-  fluxoParado?: boolean
-  teclasNoRodape?: boolean
+  streamSources?: readonly HTMLVideoElement[]
+  autoplay?: boolean
+  loop?: boolean
 }>()
-const emit = defineEmits<{ tempo: [segundos: number] }>()
+const emit = defineEmits<{ tempo: [segundos: number]; ended: [] }>()
 
 const prefixo = props.prefixoDoNavegador ?? 'visor-sala'
 const chaveDoOlho = `${prefixo}:olho-da-sala`
@@ -1957,14 +1958,14 @@ function assistirAoFilme(luzes: Record<NomeDaTela, Luz>): void {
 }
 
 function aoAcabarOVideo(): void {
+  emit('ended')
   const t = caminhada.tempo
   comecar({ nome: 'aplauso', ate: t + SURPRESAS.aplauso.segundos, etapas: [{ pose: 'aplaudir', de: t }], olhar: { para: 'quem_ve' }, virar: true, rosto: null, pulo: null, depois: null })
 }
 
 /** Com o vídeo parado (ou só imagem) e ninguém mexendo por `espera` segundos, ele senta e cochila. */
 function talvezCochilar(): void {
-  const tocandoAgora = props.video === true && filme.value !== null && !filme.value.paused && props.fluxoParado !== true
-  if (surpresa !== null || tocandoAgora) return
+  if (surpresa !== null || controls.playing.value) return
   if (performance.now() - ultimoMovimento < SURPRESAS.cochilo.espera * 1000) return
   const t = caminhada.tempo
   comecar({
@@ -2162,33 +2163,15 @@ async function carregarAFita(): Promise<void> {
 const filme = ref<HTMLVideoElement | null>(null)
 /* O vídeo da fita (MP4 ou HLS) entra pelo useFonteDoVideo; o fluxo ao vivo vai no srcObject. */
 useFonteDoVideo(filme, computed<string | undefined>(() => (props.video === true && props.fluxo === undefined ? props.fita : undefined)))
-const tocando = ref<boolean>(false)
-/** Se o som do vídeo está desligado: começa ligado e vale de um quadro para o outro enquanto a vista está aberta. */
-const semSom = ref<boolean>(false)
-/** O volume do vídeo, de 0 a 1: parte do que o navegador dá ao vídeo e vale enquanto a vista está aberta. */
-const volume = ref<number>(1)
-/** Se o navegador deixa a página mudar o volume: o do iPhone não deixa (o volume é o dos botões do aparelho), e a barra
-    some, ficando só o botão do som. */
-const volumeMuda = ((): boolean => {
-  const teste = document.createElement('video')
-  teste.volume = 0.5
-  return teste.volume === 0.5
-})()
-watch(volume, (v) => { if (filme.value !== null) filme.value.volume = v })
-const segundo = ref<number>(0)
-const duracao = ref<number>(0)
+const controlled = computed<readonly HTMLVideoElement[]>(() => {
+  if (props.fluxo !== undefined) return props.streamSources ?? []
+  return filme.value === null ? [] : [filme.value]
+})
+const controls = useVideoControls(controlled)
+watch(controls.time, (seconds) => emit('tempo', seconds), { flush: 'sync' })
 
 function irAoInicio(): void {
-  if (filme.value === null) return
-  volume.value = filme.value.volume
-  duracao.value = filme.value.duration
-  if (props.inicio !== undefined) filme.value.currentTime = props.inicio
-}
-
-function aoAndarOVideo(): void {
-  if (filme.value === null) return
-  segundo.value = filme.value.currentTime
-  emit('tempo', filme.value.currentTime)
+  if (filme.value !== null && props.fluxo === undefined && props.inicio !== undefined) filme.value.currentTime = props.inicio
 }
 
 /** Cada quadro novo do vídeo pede um desenho, enquanto a vista estiver aberta. */
@@ -2205,29 +2188,6 @@ function aoMudarOQuadro(): void {
   memoriaDoBrilho.media = null
   if (filme.value !== null) medirOVideo(filme.value)
   pedirDesenho()
-}
-
-function tocarOuPausar(): void {
-  const aberto = filme.value
-  if (aberto === null) return
-  if (aberto.paused) void aberto.play()
-  else aberto.pause()
-}
-
-function irAoSegundo(evento: Event): void {
-  if (filme.value === null || !(evento.target instanceof HTMLInputElement)) return
-  filme.value.currentTime = Number(evento.target.value)
-}
-
-function saltarSegundos(delta: number): void {
-  const aberto = filme.value
-  if (aberto === null) return
-  const limite = Number.isFinite(aberto.duration) ? aberto.duration : duracao.value
-  aberto.currentTime = THREE.MathUtils.clamp(aberto.currentTime + delta, 0, Math.max(0, limite))
-}
-
-function emSegundos(valor: number): string {
-  return `${valor.toFixed(1).replace('.', ',')}s`
 }
 
 function manterDentro(): void {
@@ -2650,7 +2610,7 @@ const NO_APERTO: Record<Exclude<AcaoDoControle, 'agachar' | 'correr'>, () => voi
   pular: pularComOGesto,
   luiz: alternarOBoneco,
   luzes_do_teto: alternarAsLuzesDoTeto,
-  tocar_ou_pausar: tocarOuPausar,
+  tocar_ou_pausar: controls.toggle,
   centro: voltarAoCentro,
   tela_cheia: () => { if (!noRV.value) alternarTelaCheia() },
 }
@@ -3081,21 +3041,6 @@ function aoTeclarNaTelaCheia(evento: KeyboardEvent): void {
   if (evento.key === 'Escape' && telaCheia.value && !andando.value) sairDaTelaCheia()
 }
 
-/* Com o vídeo, Espaço toca ou pausa e M liga ou desliga o som, também com a mira. Não agem com Ctrl, Cmd ou Alt, num
-   campo de texto nem com um botão ou link em foco, que o Espaço já aperta; a barra do tempo em foco não atrapalha. */
-function aoTeclarNoVideo(evento: KeyboardEvent): void {
-  if (!props.video || evento.repeat || evento.ctrlKey || evento.metaKey || evento.altKey) return
-  const alvo = evento.target
-  if (alvo instanceof HTMLElement && (alvo.isContentEditable || ['TEXTAREA', 'SELECT', 'BUTTON', 'A'].includes(alvo.tagName))) return
-  if (alvo instanceof HTMLInputElement && alvo.type !== 'range') return
-  if (evento.code === 'Space') {
-    evento.preventDefault()
-    tocarOuPausar()
-  } else if (evento.key.toLowerCase() === 'm') {
-    semSom.value = !semSom.value
-  }
-}
-
 /** A legenda das teclas: as teclas e o que fazem. */
 const LEGENDA_DAS_TECLAS: readonly [readonly string[], string][] = [
   [['WASD'], 'andar'], [['Q', 'E'], 'girar'], [['Shift'], 'correr'], [['C'], 'agachar'], [['Enter'], 'pular'],
@@ -3118,8 +3063,7 @@ const teclaDasLuzes = computed<string>(() => (comControle.value ? nomeDoBotao('l
 const comRodape = inject(CHAVE_DO_RODAPE, null)
 /** Se a legenda das teclas vai para o rodapé do site: só quando a página pede, há rodapé e a vista não está em tela cheia. */
 /** Se a página tem o rodapé com botões (sem ele, na impressão, os botões ficam só nas teclas). */
-const botoesNoRodape = computed<boolean>(() => comRodape !== null && comRodape.value && !telaCheia.value && !dicaNoRodape.value)
-const dicaNoRodape = computed<boolean>(() => props.teclasNoRodape === true && comRodape !== null && comRodape.value && !telaCheia.value)
+const botoesNoRodape = computed<boolean>(() => comRodape !== null && comRodape.value && !telaCheia.value)
 const dica = 'Arraste no lado esquerdo para andar e no resto para olhar em volta; com dois dedos, aproxime ou afaste'
 
 /** No celular, os botões menos usados da vista ficam atrás do ⋯; um toque na vista os recolhe. */
@@ -3185,7 +3129,6 @@ onMounted(() => {
   document.addEventListener('pointerlockchange', aoMudarOCursor)
   document.addEventListener('fullscreenchange', aoMudarATelaCheia)
   window.addEventListener('keydown', aoTeclarNaTelaCheia)
-  window.addEventListener('keydown', aoTeclarNoVideo)
   window.addEventListener('pagehide', guardarOlhoAgora)
   emPe.addEventListener('change', aoVirarOCelular)
   if (temGiroscopio && comOGiroscopio) ligarGiroscopio()
@@ -3217,7 +3160,6 @@ onBeforeUnmount(() => {
   if (telaCheia.value) sairDaTelaCheia()
   document.removeEventListener('fullscreenchange', aoMudarATelaCheia)
   window.removeEventListener('keydown', aoTeclarNaTelaCheia)
-  window.removeEventListener('keydown', aoTeclarNoVideo)
   window.removeEventListener('pagehide', guardarOlhoAgora)
   emPe.removeEventListener('change', aoVirarOCelular)
   sairDosOculos()
@@ -3291,8 +3233,8 @@ onBeforeUnmount(() => {
       <slot name="tela-cheia" />
     </div>
     <video
-      v-if="video" ref="filme" class="filme" :autoplay="fluxo !== undefined" crossorigin="anonymous" playsinline :muted="semSom || fluxo !== undefined" preload="auto"
-      @loadedmetadata="irAoInicio" @loadeddata="aoMudarOQuadro" @seeked="aoMudarOQuadro" @timeupdate="aoAndarOVideo" @play="tocando = true" @pause="tocando = false" @ended="aoAcabarOVideo"
+      v-if="video" ref="filme" class="filme" :autoplay="autoplay || fluxo !== undefined" :loop="loop" crossorigin="anonymous" playsinline :muted="fluxo !== undefined || controls.muted.value" preload="auto"
+      @loadedmetadata="irAoInicio" @loadeddata="aoMudarOQuadro" @seeked="aoMudarOQuadro" @ended="aoAcabarOVideo"
     />
     <div v-if="alavancaNaTela !== null" class="alavanca" :style="{ left: `${alavancaNaTela.x}px`, top: `${alavancaNaTela.y}px`, width: `${2 * ALAVANCA.pixels_ate_a_velocidade_cheia}px` }" aria-hidden="true">
       <span class="botao-da-alavanca" :style="{ transform: `translate(${alavancaNaTela.dx}px, ${alavancaNaTela.dy}px)` }" />
@@ -3306,38 +3248,15 @@ onBeforeUnmount(() => {
     <p v-if="falhaDoRV !== null" class="erro" role="alert">A realidade virtual não abriu: {{ falhaDoRV }}</p>
     <!-- No toque, a dica dos gestos fica sobre a vista até o primeiro toque. -->
     <p v-if="!andando && !comMouse && !comControle && dicaDoToque" class="dica do-toque">{{ dica }}</p>
-    <div v-if="video && !fluxo" class="controles-do-video">
-      <button type="button" :aria-label="tocando ? 'Pausar' : 'Tocar'" data-dica="Tocar ou pausar (Espaço)" @click="tocarOuPausar">{{ tocando ? '❚❚' : '▶' }}</button>
-      <button type="button" aria-label="Voltar 10 segundos" data-dica="Voltar 10 segundos" @click="saltarSegundos(-10)">-10s</button>
-      <button type="button" aria-label="Avançar 10 segundos" data-dica="Avançar 10 segundos" @click="saltarSegundos(10)">+10s</button>
-      <button type="button" :aria-label="semSom ? 'Ligar o som' : 'Desligar o som'" :aria-pressed="semSom" data-dica="Ligar ou desligar o som (M)" @click="semSom = !semSom">{{ semSom ? '🔇' : '🔊' }}</button>
-      <input v-if="volumeMuda" v-model.number="volume" class="volume" type="range" min="0" max="1" step="any" aria-label="Volume do vídeo" data-dica="Volume do vídeo">
-      <input type="range" min="0" :max="duracao || 0" step="0.1" :value="segundo" aria-label="Tempo do vídeo" @input="irAoSegundo">
-      <span class="tempo">{{ emSegundos(segundo) }} / {{ emSegundos(duracao) }}</span>
-      <slot name="controles-do-video" />
+    <VideoControls v-if="video" :controls="controls"><slot name="controles-do-video" /></VideoControls>
     </div>
-    </div>
-    <p v-if="!dicaNoRodape && (comMouse || comControle)" class="legenda-das-teclas">
+    <p v-if="comMouse || comControle" class="legenda-das-teclas">
       <span v-for="[teclas, acao] in legenda" :key="acao"><kbd v-for="tecla in teclas" :key="tecla">{{ tecla }}</kbd>{{ acao }}</span>
       <span v-if="!comControle">arrastar: olhar</span>
     </p>
-    <Teleport defer :to="`#${LUGAR_DOS_BOTOES}`" :disabled="!dicaNoRodape">
-      <div v-if="dicaNoRodape" class="no-rodape">
-        <button type="button" class="pilula" :class="{ cheia: comBoneco }" :aria-pressed="comBoneco" aria-keyshortcuts="B" data-dica="Mostra ou esconde o Luiz andando pela sala, para dar a escala" @click="alternarOBoneco">
-          <kbd>{{ teclaDoLuiz }}</kbd> Luiz
-        </button>
-        <button type="button" class="pilula" :class="{ cheia: comLuzesDoTeto }" :aria-pressed="comLuzesDoTeto" aria-keyshortcuts="U" data-dica="Acende ou apaga as luzes do teto da sala" @click="alternarAsLuzesDoTeto">
-          <kbd>{{ teclaDasLuzes }}</kbd> Luzes do teto
-        </button>
-        <p v-if="comMouse || comControle" class="dica-no-rodape">
-          <span v-for="[teclas, acao] in legenda" :key="acao"><kbd v-for="tecla in teclas" :key="tecla">{{ tecla }}</kbd>{{ acao }}</span>
-          <span v-if="!comControle">arrastar: olhar</span>
-        </p>
-      </div>
-    </Teleport>
-    <!-- Nas outras páginas, a legenda fica abaixo da vista, mas o Luiz e as luzes do teto continuam no rodapé. -->
+    <!-- A legenda fica abaixo da vista; o Luiz e as luzes do teto ficam no rodapé. -->
     <Teleport defer :to="`#${LUGAR_DOS_BOTOES}`" :disabled="!botoesNoRodape">
-      <div v-if="botoesNoRodape" class="no-rodape so-botoes">
+      <div v-if="botoesNoRodape" class="no-rodape">
         <button type="button" class="pilula" :class="{ cheia: comBoneco }" :aria-pressed="comBoneco" aria-keyshortcuts="B" data-dica="Mostra ou esconde o Luiz andando pela sala, para dar a escala" @click="alternarOBoneco">
           <kbd>{{ teclaDoLuiz }}</kbd> Luiz
         </button>
@@ -3391,8 +3310,7 @@ onBeforeUnmount(() => {
   margin: 0; padding: 6px 8px 0; font-size: 12px; color: var(--apagado);
 }
 .legenda-das-teclas span { white-space: nowrap; }
-.no-rodape { display: flex; align-items: center; gap: 16px; order: 1; }
-.no-rodape.so-botoes { gap: 6px; }
+.no-rodape { display: flex; align-items: center; gap: 6px; order: 1; }
 .legenda-das-teclas kbd, .no-rodape kbd {
   display: inline-block; min-width: 17px; padding: 0 4px; text-align: center;
   font: 600 11px/16px ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -3401,18 +3319,9 @@ onBeforeUnmount(() => {
 .no-rodape .pilula { white-space: nowrap; }
 .no-rodape .pilula kbd { margin-right: 5px; }
 .no-rodape .pilula.cheia kbd { color: var(--fundo); background: none; border-color: rgba(0, 0, 0, .35); }
-.dica-no-rodape { display: flex; gap: 14px; margin: 0; font-size: 12px; color: var(--apagado); white-space: nowrap; }
-.legenda-das-teclas kbd + kbd, .dica-no-rodape kbd + kbd { margin-left: 2px; }
-.legenda-das-teclas kbd:last-of-type, .dica-no-rodape kbd:last-of-type { margin-right: 4px; }
+.legenda-das-teclas kbd + kbd { margin-left: 2px; }
+.legenda-das-teclas kbd:last-of-type { margin-right: 4px; }
 .filme { display: none; }
-.controles-do-video {
-  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px;
-  background: linear-gradient(transparent, rgba(0, 0, 0, .7));
-}
-.controles-do-video button { min-width: 34px; padding: 2px 8px; font-size: 13px; background: rgba(0, 0, 0, .55); }
-.controles-do-video input { flex: 1; accent-color: var(--ambar); }
-.controles-do-video input.volume { flex: 0 0 90px; }
-.controles-do-video .tempo { font-size: 12px; color: rgba(255, 255, 255, .8); font-variant-numeric: tabular-nums; }
 .erro { position: absolute; inset: 40% 0 auto; text-align: center; color: var(--texto); }
 /* Nos óculos, só a vista: os botões, a legenda, a alavanca e os controles do vídeo somem (o vídeo segue tocando). O
    aviso aparece só com o celular em pé. */
@@ -3435,9 +3344,6 @@ onBeforeUnmount(() => {
 @media (max-width: 640px) {
   .por-cima { align-items: flex-start; }
   .botoes .zoom { width: 72px; }
-  .controles-do-video { flex-wrap: wrap; row-gap: 4px; }
-  .controles-do-video input:not(.volume) { flex-basis: 100%; order: 1; }
-  .controles-do-video input.volume { flex: 1 1 60px; }
 }
 /* No rodapé, o Luiz e as luzes do teto seguem o tamanho dos botões de tela (`BotoesDeTela.vue`). */
 @media (max-width: 900px) {
@@ -3450,8 +3356,8 @@ onBeforeUnmount(() => {
 /* No dedo: os botões e as barras com altura para o toque (44 px), uma fileira só no alto, com o resto no painel do ⋯. */
 @media (pointer: coarse) {
   .botoes { flex-wrap: nowrap; }
-  .botoes button, .controles-do-video button { min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 15px; }
-  .botoes .zoom, .controles-do-video input { min-height: 32px; }
+  .botoes button { min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 15px; }
+  .botoes .zoom { min-height: 32px; }
   .abrir-mais { display: inline-block; order: 3; font-size: 20px; line-height: 1; }
   .mais { display: none; }
   .mais.aberto {
